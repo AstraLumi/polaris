@@ -194,6 +194,47 @@ func (x *wikiLinkIndex) resolve(target string) *wikiRef {
 	return nil
 }
 
+// namesOf is every name (normalised, former names included) a typed link can
+// find the article by.
+func (x *wikiLinkIndex) namesOf(typ string, id int64) map[string]bool {
+	out := map[string]bool{}
+	for name, refs := range x.byName {
+		for _, r := range refs {
+			if r.Type == typ && r.ID == id {
+				out[name] = true
+				break
+			}
+		}
+	}
+	return out
+}
+
+// mayLinkTo is a quick look at whether a text can hold a link to one article,
+// given its stored form ("character#12") and its names (namesOf). It may say
+// yes for nothing (a link inside code, a name that finds something else
+// first) but never no for a real link: findWikiLinks and resolve decide.
+func mayLinkTo(text, idLink string, names map[string]bool) bool {
+	for {
+		i := strings.Index(text, "[[")
+		if i < 0 {
+			return false
+		}
+		// One bracket at a time: in "[[[Name]]" the link starts at the second.
+		text = text[i+1:]
+		end := strings.IndexAny(text[1:], "[]|\n")
+		if end <= 0 {
+			continue
+		}
+		target := text[1 : 1+end]
+		if strings.TrimSpace(target) == idLink {
+			return true
+		}
+		if _, name := splitWikiTarget(target); names[normalizeWikiKey(name)] {
+			return true
+		}
+	}
+}
+
 // normalizeWikiLinks turns every typed link that finds an article into the
 // stored form. The shown text: an explicit |text is kept as it is; else the
 // typed name is kept as the text unless it is the article's current name.

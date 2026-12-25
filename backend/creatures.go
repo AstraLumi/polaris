@@ -204,6 +204,8 @@ func listCreaturesHandler(db *sql.DB) http.HandlerFunc {
 		}
 		defer rows.Close()
 		links := creatureLinks(db)
+		// Many creatures live in the same region: its area is read once.
+		hexesOf, cellsIn := map[int64][][2]int64{}, map[int64][]int64{}
 		out := []creatureOut{}
 		for rows.Next() {
 			c, err := scanCreature(rows)
@@ -213,8 +215,15 @@ func listCreaturesHandler(db *sql.DB) http.HandlerFunc {
 			if rel := links[c.ID]; rel != nil {
 				c.Related = rel
 			}
-			c.Territory = territoryOf(db, c)
-			c.Cells = cellsOf(db, c)
+			if c.CustomTerritory || c.RegionID == nil {
+				c.Territory, c.Cells = territoryOf(db, c), cellsOf(db, c)
+			} else {
+				region := *c.RegionID
+				if _, read := hexesOf[region]; !read {
+					hexesOf[region], cellsIn[region] = territoryOf(db, c), cellsOf(db, c)
+				}
+				c.Territory, c.Cells = hexesOf[region], cellsIn[region]
+			}
 			out = append(out, c)
 		}
 		if err := rows.Err(); err != nil {

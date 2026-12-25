@@ -1122,6 +1122,7 @@ func wikiBacklinks(db *sql.DB, x *wikiLinkIndex, typ string, id int64) []wikiRef
 	texts, owner := wikiTexts(db)
 
 	self := refKey(typ, id)
+	names := x.namesOf(typ, id)
 	seen := map[string]bool{}
 	for eid, parts := range texts {
 		from := owner[eid]
@@ -1130,6 +1131,11 @@ func wikiBacklinks(db *sql.DB, x *wikiLinkIndex, typ string, id int64) []wikiRef
 		}
 	scan:
 		for _, p := range parts {
+			// Most texts don't name this article at all; only those that
+			// may are read properly.
+			if !mayLinkTo(p, wikiIDLink(typ, id), names) {
+				continue
+			}
 			for _, m := range findWikiLinks(p) {
 				if ref := x.resolve(m.Target); ref != nil && ref.Type == typ && ref.ID == id {
 					seen[from] = true

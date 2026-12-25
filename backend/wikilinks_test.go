@@ -120,6 +120,46 @@ func TestWikiLinkFixtures(t *testing.T) {
 	}
 }
 
+// "What links here" skips the texts mayLinkTo says no to, so it must say yes
+// to every text that findWikiLinks and resolve find a link in.
+func TestMayLinkToMissesNoLink(t *testing.T) {
+	f, x := loadWikiLinkFixtures(t)
+	texts := []string{
+		"[[[Aria]]", "[[ character#1 ]]", "[[character#1|x]] and `[[Aria]]`", "[[", "[[]]", "[[Aria", "[[[[Aria|]]]]", "a\n[[Aria\n]] [[Aria]]",
+	}
+	for _, l := range f.Links {
+		texts = append(texts, l.Text)
+	}
+	for _, r := range append(slices.Clone(f.Normalize), append(f.Editing, f.Plain...)...) {
+		texts = append(texts, r[0], r[1])
+	}
+	for _, r := range f.Resolve {
+		texts = append(texts, "[["+*r[0]+"]]", "x [["+*r[0]+"|y]] z")
+	}
+	found := 0
+	for _, it := range f.Items {
+		idLink, names := wikiIDLink(it.Type, it.ID), x.namesOf(it.Type, it.ID)
+		for _, text := range texts {
+			links := slices.ContainsFunc(findWikiLinks(text), func(m wikiLinkMatch) bool {
+				ref := x.resolve(m.Target)
+				return ref != nil && ref.Type == it.Type && ref.ID == it.ID
+			})
+			if links {
+				found++
+			}
+			if links && !mayLinkTo(text, idLink, names) {
+				t.Errorf("%q links to %s, but mayLinkTo says it can't", text, idLink)
+			}
+		}
+	}
+	if found < 10 {
+		t.Errorf("only %d links in the cases: the check says little", found)
+	}
+	if mayLinkTo("[[Someone else]] and [[character#99]]", "character#1", map[string]bool{"aria": true}) {
+		t.Error("a text that names other articles isn't worth reading")
+	}
+}
+
 func TestWikiLinkNames(t *testing.T) {
 	_, x := loadWikiLinkFixtures(t)
 	got := wikiLinkNames(x, "[[character#12]] [[race#2|wyrms]] `[[class#1]]`", "[[character#99]] [[Bram]]")

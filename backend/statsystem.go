@@ -284,7 +284,13 @@ func (s *statSystem) calculate(in statInputs, rows []modifierRow, sources []modi
 		out[k] = v
 	}
 
+	// Each stat only looks at its own bonuses, not at every row.
+	rowsOf := make(map[string][]modifierRow, len(s.derived))
+	for _, row := range rows {
+		rowsOf[row.targetStat] = append(rowsOf[row.targetStat], row)
+	}
 	for _, d := range s.derived {
+		rows := rowsOf[d.Key]
 		taken := map[string]bool{}
 		for name, src := range bonusInputs {
 			if s.formulas[d.Key].reads(name) || s.mults[d.Key].reads(name) {

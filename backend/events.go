@@ -208,6 +208,34 @@ func allEventPeople(db *sql.DB) map[int64][]eventPerson {
 	return out
 }
 
+// allEventPeopleCounts is how many people allEventPeople lists for each
+// event, for the list that only shows the number.
+func allEventPeopleCounts(db *sql.DB) map[int64]int {
+	out := map[int64]int{}
+	rows, err := db.Query(`
+		SELECT ec.event_id, COUNT(*)
+		FROM event_characters ec
+		JOIN characters c ON c.id = ec.character_id
+		JOIN character_versions v ON v.character_id = c.id AND v.is_current = 1
+		GROUP BY ec.event_id`)
+	if err != nil {
+		noteReadError("allEventPeopleCounts", err)
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var n int
+		if rows.Scan(&id, &n) == nil {
+			out[id] = n
+		}
+	}
+	if err := rows.Err(); err != nil {
+		noteReadError("allEventPeopleCounts", err)
+	}
+	return out
+}
+
 // eventExtras answers an event's tags and people: from the two maps above
 // when the list is long, event by event when it is a handful.
 func eventExtras(db *sql.DB, many bool) (tags func(int64) []string, people func(int64) []eventPerson) {
@@ -268,6 +296,7 @@ type eventRow struct {
 	d          eventDetail
 	sourceType string
 	sourceID   int64
+	at         dateKey // set for sorting
 }
 
 func scanEventRow(s rowScanner) (eventRow, error) {
@@ -325,32 +354,35 @@ func loadEvent(db *sql.DB, id int64) (*eventDetail, error) {
 }
 
 // dateKey orders story dates chronologically. Unreadable or missing dates
-// sort last.
-func dateKey(text string) (year, month, day int, ok bool) {
-	d, parsed := parseStoryDate(text)
-	if !parsed {
-		return 0, 0, 0, false
-	}
-	return d.Year, d.Month, d.Day, true
+// sort last. Sorting a long list reads each date once into its key: reading
+// the text again for every comparison took most of the events list's time.
+type dateKey struct {
+	storyDate
+	ok bool
 }
 
-func dateBefore(a, b string) bool {
-	ay, am, ad, aok := dateKey(a)
-	by, bm, bd, bok := dateKey(b)
-	if aok != bok {
-		return aok // readable dates come first
+func dateKeyOf(text string) dateKey {
+	d, ok := parseStoryDate(text)
+	return dateKey{d, ok}
+}
+
+func (a dateKey) before(b dateKey) bool {
+	if a.ok != b.ok {
+		return a.ok // readable dates come first
 	}
-	if !aok {
+	if !a.ok {
 		return false
 	}
-	if ay != by {
-		return ay < by
+	if a.Year != b.Year {
+		return a.Year < b.Year
 	}
-	if am != bm {
-		return am < bm
+	if a.Month != b.Month {
+		return a.Month < b.Month
 	}
-	return ad < bd
+	return a.Day < b.Day
 }
+
+func dateBefore(a, b string) bool { return dateKeyOf(a).before(dateKeyOf(b)) }
 
 // listEventsHandler returns events in chronological order. Optional
 // filters: tag (exact, case-insensitive), character_id, location_id, and q
@@ -427,24 +459,38 @@ func listEventsHandler(db *sql.DB) http.HandlerFunc {
 			}
 			kept = append(kept, er)
 		}
+		for i := range kept {
+			kept[i].at = dateKeyOf(kept[i].d.EventDate)
+		}
 		sort.SliceStable(kept, func(i, j int) bool {
-			if dateBefore(kept[i].d.EventDate, kept[j].d.EventDate) {
+			if kept[i].at.before(kept[j].at) {
 				return true
 			}
-			if dateBefore(kept[j].d.EventDate, kept[i].d.EventDate) {
+			if kept[j].at.before(kept[i].at) {
 				return false
 			}
 			return kept[i].d.ID < kept[j].d.ID
 		})
 
 		out := make([]eventSummary, 0, len(kept))
-		tagsOf, peopleOf := eventExtras(db, len(kept) > 40)
+		// The whole tables at once when the list is long, as eventExtras does.
+		tagsOf := func(id int64) []string { return loadEventTags(db, id) }
+		countOf := func(id int64) int { return len(loadEventPeople(db, id)) }
+		if len(kept) > 40 {
+			tags, counts := allEventTags(db), allEventPeopleCounts(db)
+			tagsOf = func(id int64) []string {
+				if t := tags[id]; t != nil {
+					return t
+				}
+				return []string{}
+			}
+			countOf = func(id int64) int { return counts[id] }
+		}
 		for _, er := range kept {
-			people := peopleOf(er.d.ID)
 			out = append(out, eventSummary{
 				ID: er.d.ID, Name: er.d.Name, EventDate: er.d.EventDate,
 				LocationName: er.d.LocationName, ChapterID: er.d.ChapterID, PicturePath: er.d.PicturePath,
-				Tags: tagsOf(er.d.ID), PeopleCount: len(people), SourceType: er.sourceType,
+				Tags: tagsOf(er.d.ID), PeopleCount: countOf(er.d.ID), SourceType: er.sourceType,
 			})
 		}
 		writeJSON(w, out)

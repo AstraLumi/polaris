@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -42,8 +43,8 @@ type graphPayload struct {
 
 func refKey(typ string, id int64) string { return typ + ":" + strconv.FormatInt(id, 10) }
 
-// wikiTexts gathers everything written in the wiki, per entry, and which
-// article ("type:id") each entry belongs to.
+// wikiTexts gathers every text of the wiki that can hold a link (has a "[["),
+// per entry, and which article ("type:id") each entry belongs to.
 func wikiTexts(db *sql.DB) (texts map[int64][]string, owner map[int64]string) {
 	texts = map[int64][]string{}
 	owner = map[int64]string{}
@@ -58,9 +59,11 @@ func wikiTexts(db *sql.DB) (texts map[int64][]string, owner map[int64]string) {
 			continue
 		}
 		owner[eid] = refKey(et, ent)
-		texts[eid] = append(texts[eid], summary)
+		if strings.Contains(summary, "[[") {
+			texts[eid] = append(texts[eid], summary)
+		}
 		var m map[string]string
-		if json.Unmarshal([]byte(fields), &m) == nil {
+		if strings.Contains(fields, "[[") && json.Unmarshal([]byte(fields), &m) == nil {
 			for _, v := range m {
 				texts[eid] = append(texts[eid], v)
 			}
@@ -71,8 +74,8 @@ func wikiTexts(db *sql.DB) (texts map[int64][]string, owner map[int64]string) {
 	}
 	rows.Close()
 	for _, q := range []string{
-		`SELECT entry_id, title || char(10) || body FROM wiki_sections`,
-		`SELECT entry_id, value FROM wiki_infobox`,
+		`SELECT entry_id, title || char(10) || body FROM wiki_sections WHERE instr(title, '[[') OR instr(body, '[[')`,
+		`SELECT entry_id, value FROM wiki_infobox WHERE instr(value, '[[')`,
 	} {
 		rows, err := db.Query(q)
 		if err != nil {

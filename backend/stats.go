@@ -107,6 +107,9 @@ func applyModifiers(rows []modifierRow, sources []modifierSource, level float64,
 		if taken[row.sourceType] && row.scaling != "multiplier" {
 			continue
 		}
+		if _, tracked := additive[row.targetStat]; !tracked {
+			continue
+		}
 		// How many of the character's sources this row belongs to — normally
 		// 0 or 1, but the same gear piece can be worn in two slots.
 		times := 0.0
@@ -116,9 +119,6 @@ func applyModifiers(rows []modifierRow, sources []modifierSource, level float64,
 			}
 		}
 		if times == 0 {
-			continue
-		}
-		if _, tracked := additive[row.targetStat]; !tracked {
 			continue
 		}
 		switch row.scaling {
