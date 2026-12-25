@@ -8,6 +8,7 @@ import { pageTitle, rememberVisit, pageLoadStarted, pageLoadEnded } from './navi
 import { fetchHome } from './api'
 import { lastWriting, writePath } from './writeLast'
 import { flushDeletes } from './undoDelete'
+import { scrollFor } from './scrollBack'
 
 // Only the pages every visit starts on are part of the main script; each
 // other page is fetched the first time it is opened.
@@ -87,6 +88,7 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior: scrollFor,
 })
 
 // Every page except the picker needs an open story. The remembered one is
