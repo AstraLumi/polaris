@@ -105,7 +105,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import FoldOnPhone from '../components/FoldOnPhone.vue'
 import { useRoute, useRouter } from 'vue-router'
-import { t, tr } from '../i18n'
+import { t, tn, tr } from '../i18n'
 import { STATUSES } from '../characterStatus'
 import CharacterCard from '../components/CharacterCard.vue'
 import AddCharacterModal from '../components/AddCharacterModal.vue'
