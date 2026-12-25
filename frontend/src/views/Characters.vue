@@ -77,9 +77,10 @@
       <p class="empty-hint">{{ $t('Try clearing the filter or search.') }}</p>
     </div>
 
+    <GrowingRows v-slot="{ rows }" :items="shown">
     <div class="grid">
       <CharacterCard
-        v-for="c in shown"
+        v-for="c in rows"
         :key="c.id"
         :character="c"
         :select-mode="selectMode"
@@ -87,6 +88,7 @@
         @toggle-select="toggleSelected(c.id)"
       />
     </div>
+    </GrowingRows>
 
     <AddCharacterModal v-if="addOpen" @close="addOpen = false" @created="onCreated" />
 
@@ -102,8 +104,9 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted } from 'vue'
 import FoldOnPhone from '../components/FoldOnPhone.vue'
+import GrowingRows from '../components/GrowingRows.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { t, tn, tr } from '../i18n'
 import { STATUSES } from '../characterStatus'
@@ -114,7 +117,7 @@ import { deleteSoon, notGone } from '../undoDelete'
 import { fetchCharacters, deleteCharacters, factionsApi } from '../api'
 import { useQuickAdd } from '../quickAdd'
 
-const characters = ref([])
+const characters = shallowRef([])
 const loading = ref(true)
 const loadError = ref('')
 const selectMode = ref(false)

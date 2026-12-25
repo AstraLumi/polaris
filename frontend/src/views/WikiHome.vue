@@ -94,13 +94,14 @@
       </ul>
     </section>
 
-    <section v-for="g in groups" :key="g.type" class="glass-panel category">
+    <GrowingRows v-slot="{ pieces }" :items="listed" :cuts="cuts" :size="300">
+    <section v-for="g in withPieces(pieces)" :key="g.type" class="glass-panel category">
       <h2>
         {{ $t(TYPE_PLURALS[g.type]) }}
         <span class="count">{{ g.items.length }}</span>
       </h2>
-      <ul class="article-list">
-        <li v-for="it in g.items" :key="it.id">
+      <ul v-for="(piece, i) in g.pieces" :key="i" class="article-list">
+        <li v-for="it in piece" :key="it.id">
           <RouterLink :to="wikiPath(it.type, it.id)" class="article-link" :class="{ 'is-stub': !it.written }">
             <span class="thumb">
               <IconImage :src="it.picture" :name="it.name" />
@@ -110,14 +111,17 @@
         </li>
       </ul>
     </section>
+    </GrowingRows>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, nextTick } from 'vue'
 import { confirmDiscard } from '../confirm'
 import { useRoute, useRouter } from 'vue-router'
+import GrowingRows from '../components/GrowingRows.vue'
 import IconImage from '../components/IconImage.vue'
+import { groupedEnds } from '../growing'
 import { TYPE_ORDER, TYPE_PLURALS, TYPE_LABELS, wikiApi, wikiPath } from '../wiki'
 import { timeAgo } from '../timeAgo'
 import { useQuickAdd } from '../quickAdd'
@@ -125,7 +129,7 @@ import { t } from '../i18n'
 
 const router = useRouter()
 
-const items = ref([])
+const items = shallowRef([])
 const loading = ref(true)
 const loadError = ref('')
 const search = ref('')
@@ -212,6 +216,13 @@ const groups = computed(() => {
     }))
     .filter((g) => g.items.length)
 })
+
+// A long wiki is drawn a piece at a time (GrowingRows.vue), category after
+// category.
+const listed = computed(() => groups.value.flatMap((g) => g.items))
+const cuts = computed(() => groupedEnds(groups.value.map((g) => g.items.length), 150))
+const withPieces = (pieces) =>
+  groups.value.map((g) => ({ ...g, pieces: pieces.filter((p) => p[0]?.type === g.type) })).filter((g) => g.pieces.length)
 
 // /wiki?new=1 (the search's "New article") opens the new article box.
 useQuickAdd(openNew)

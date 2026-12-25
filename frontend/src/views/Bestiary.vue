@@ -36,8 +36,9 @@
       </div>
 
       <p v-if="!shown.length" class="note">{{ $t('No creature matches.') }}</p>
+      <GrowingRows v-slot="{ rows }" :items="shown">
       <div class="grid">
-        <article v-for="c in shown" :key="c.id" class="card glass-panel" :class="'kind-' + c.kind">
+        <article v-for="c in rows" :key="c.id" class="card glass-panel" :class="'kind-' + c.kind">
           <RouterLink :to="wikiPath('creature', c.id)" class="card-main">
             <span class="badge"><IconImage :src="c.picture_path" :name="c.name" /></span>
             <span class="card-text">
@@ -54,6 +55,7 @@
           <button type="button" class="btn btn-ghost small" @click="openForm(c)">{{ $t('Edit') }}</button>
         </article>
       </div>
+      </GrowingRows>
     </template>
 
     <CreatureFormModal
@@ -68,20 +70,21 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, shallowRef, computed, onMounted } from 'vue'
 import { t, tr } from '../i18n'
 import { creaturesApi } from '../api'
 import { useQuickAdd } from '../quickAdd'
 import { wikiPath } from '../wiki'
 import { useLinkNames, linkText } from '../linkNames'
 import { CREATURE_KINDS, kindLabel, levelText } from '../creatures'
+import GrowingRows from '../components/GrowingRows.vue'
 import IconImage from '../components/IconImage.vue'
 import CreatureFormModal from '../components/CreatureFormModal.vue'
 
 // The bestiary: every creature of the world. A card opens its wiki article;
 // Edit opens the form.
 
-const creatures = ref([])
+const creatures = shallowRef([])
 const loading = ref(true)
 const loadError = ref('')
 const formOpen = ref(false)

@@ -63,8 +63,9 @@
       </p>
     </div>
 
+    <GrowingRows v-slot="{ rows }" :items="notGone('event', events)">
     <ul class="event-list">
-      <li v-for="e in notGone('event', events)" :key="e.id">
+      <li v-for="e in rows" :key="e.id">
         <!-- While selecting, a row is a toggle rather than a link. -->
         <component
           :is="selectMode ? 'div' : RouterLink"
@@ -102,10 +103,11 @@
               <span v-for="t in e.tags" :key="t" class="mini-tag" role="button" tabindex="0" :title="$t('Show only this tag')" @click.prevent.stop="toggleTag(t)" @keydown.enter.prevent.stop="toggleTag(t)">#{{ t }}</span>
             </div>
           </div>
-          <img v-if="e.picture_path" :src="e.picture_path" :alt="e.name" class="thumb" />
+          <img v-if="e.picture_path" :src="e.picture_path" :alt="e.name" class="thumb" loading="lazy" />
         </component>
       </li>
     </ul>
+    </GrowingRows>
 
     <ConfirmDialog
       v-if="confirmOpen"
@@ -119,8 +121,9 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted } from 'vue'
 import FoldOnPhone from '../components/FoldOnPhone.vue'
+import GrowingRows from '../components/GrowingRows.vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { eventsApi } from '../api'
 import { dateParts } from '../calendar'
@@ -132,7 +135,7 @@ import { chapterLabel, loadChapters } from '../chapters'
 const route = useRoute()
 const router = useRouter()
 
-const events = ref([])
+const events = shallowRef([])
 const allTags = ref([])
 const loading = ref(true)
 const loadError = ref('')

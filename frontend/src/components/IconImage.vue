@@ -14,7 +14,7 @@
   >
     <path v-for="(d, i) in builtin.d" :key="i" :d="d" />
   </svg>
-  <img v-else-if="src" class="icon-img" :src="src" :alt="alt" />
+  <img v-else-if="src" class="icon-img" :src="src" :alt="alt" loading="lazy" />
   <span v-else class="icon-letter">{{ letter }}</span>
 </template>
 

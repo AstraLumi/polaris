@@ -9,7 +9,7 @@
 
     <div class="card-row">
       <div class="portrait">
-        <img v-if="character.picture_path" :src="character.picture_path" :alt="character.name" />
+        <img v-if="character.picture_path" :src="character.picture_path" :alt="character.name" loading="lazy" />
         <span v-else class="portrait-fallback">{{ initials }}</span>
       </div>
       <div class="identity">

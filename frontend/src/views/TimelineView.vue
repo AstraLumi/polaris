@@ -129,7 +129,7 @@
             <path :d="layout.pathD" class="line-glow" />
             <path :d="layout.pathD" class="line" />
             <line
-              v-for="n in layout.nodes"
+              v-for="n in drawnNodes"
               :key="'stem-' + n.key"
               class="stem"
               :x1="n.x"
@@ -149,7 +149,7 @@
             </text>
           </svg>
 
-          <template v-for="n in layout.nodes" :key="n.key">
+          <template v-for="n in drawnNodes" :key="n.key">
             <button
               type="button"
               class="label"
@@ -266,7 +266,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import FoldOnPhone from '../components/FoldOnPhone.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { timelineApi, eventsApi } from '../api'
@@ -282,7 +282,7 @@ const router = useRouter()
 const route = useRoute()
 useLinkNames()
 
-const data = ref(null)
+const data = shallowRef(null)
 const loadError = ref('')
 const scrollerEl = ref(null)
 const stageEl = ref(null)
@@ -463,6 +463,34 @@ const related = computed(() => new Set(linkedNodes.value.map((n) => n.key)))
 const isDim = (n) => (!!highlightTag.value && !hasTag(n, highlightTag.value)) || (highlighting.value && !matches(n))
 
 // ---- Drawing helpers ------------------------------------------------------------
+
+// A long timeline draws only the points near the window (the line itself is
+// one path): thousands at once froze the page. The rows go down the page, so
+// their height tells which are near; moving on is noticed in steps of STEP.
+const DRAW_ALL = 400
+const NEAR = 1500
+const STEP = 500
+const seenAt = ref(0) // where the window's top is on the drawing
+function lookWhere() {
+  const top = stageEl.value ? -stageEl.value.getBoundingClientRect().top : 0
+  seenAt.value = Math.round(top / STEP) * STEP
+}
+const drawnNodes = computed(() => {
+  const all = layout.value.nodes
+  if (all.length <= DRAW_ALL) return all
+  const from = seenAt.value - NEAR
+  const to = seenAt.value + window.innerHeight + NEAR
+  return all.filter((n) => (n.y > from && n.y < to) || n.key === selectedKey.value)
+})
+watch(() => [layout.value.height, stageEl.value], lookWhere, { flush: 'post' })
+onMounted(() => {
+  window.addEventListener('scroll', lookWhere, { passive: true })
+  window.addEventListener('resize', lookWhere)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', lookWhere)
+  window.removeEventListener('resize', lookWhere)
+})
 
 const LANE_OFFSET = { up1: 20, down1: 20, up2: 88, down2: 88 }
 const isUp = (n) => n.lane.startsWith('up')

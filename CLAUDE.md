@@ -256,6 +256,13 @@ on a rough Earth (`frontend/tests/earthLike.mjs`):
   uses all four. Recently opened items (`recent.js`, recorded from the
   router by `recentTracker.js`) feed the search and Home; `?new=1` on a
   list page opens its add form (`quickAdd.js`).
+- **Long lists are drawn a piece at a time** (`components/GrowingRows.vue`,
+  `growing.js`): a list that grows with the story (events, characters, the
+  wiki) draws its first rows and more as they are scrolled to; the timeline
+  draws only the points near the window. A page of several lists is one
+  `GrowingRows` with `cuts`, or the lists above push the page down as they
+  grow. Going back returns to where a page was left (`scrollBack.js`, the
+  router's `scrollBehavior`), waiting for the list to be long enough.
 - **Forms and actions share their pieces:** a pop-up form guards what was
   typed against a stray click outside or Esc (`useModalGuard` in
   `navigation.js`; a full page uses `useUnsavedGuard`); a long form keeps
