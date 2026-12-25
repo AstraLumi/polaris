@@ -851,6 +851,11 @@ func (m *storyManager) uploadsHandler(w http.ResponseWriter, r *http.Request) {
 	// Uploaded files are data, never pages: no sniffing, no scripts.
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "sandbox")
+	// A name is never used for another file (saveUpload's stems carry the
+	// time, and it won't write over one), so a picture seen once needn't be
+	// asked for again. Private: a proxy in between may not keep a copy. A
+	// missing file's answer loses the header (http.FileServer sees to it).
+	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	http.StripPrefix("/uploads/s/"+id, http.FileServer(http.Dir(m.uploadsFor(id)))).ServeHTTP(w, r)
 }
 
