@@ -11,7 +11,7 @@
         <button type="button" class="chip-x" :aria-label="$t('Remove {name}', { name: p.name })" @click="remove(p.id)">×</button>
       </li>
     </ul>
-    <select :value="''" :disabled="!available.length" @change="onPick">
+    <select :value="''" :disabled="!available.length" :aria-label="$t('Add a character…')" @change="onPick">
       <option value="">
         {{ available.length ? $t('Add a character…') : options.length ? $t('Everyone is already added') : $t('No characters yet') }}
       </option>
@@ -101,6 +101,18 @@ function initials(name) {
   font-size: 1rem;
   line-height: 1;
   padding: 0 0.15rem;
+}
+
+/* A finger needs more than the ×: the area around it counts too. */
+@media (pointer: coarse) {
+  .chip-x {
+    position: relative;
+  }
+  .chip-x::after {
+    content: '';
+    position: absolute;
+    inset: -0.65rem -0.4rem -0.65rem -0.5rem;
+  }
 }
 
 .chip-x:hover {

@@ -11,6 +11,7 @@
         v-model="draft"
         type="text"
         :list="listId"
+        :aria-label="$t(label)"
         :placeholder="modelValue.length ? '' : $t(placeholder)"
         @keydown.enter.prevent="commit"
         @keydown="onKey"
@@ -144,6 +145,18 @@ function onKey(e) {
 
 .chip-x:hover {
   opacity: 1;
+}
+
+/* A finger needs more than the ×: the area around it counts too. */
+@media (pointer: coarse) {
+  .chip-x {
+    position: relative;
+  }
+  .chip-x::after {
+    content: '';
+    position: absolute;
+    inset: -0.65rem -0.4rem -0.65rem -0.5rem;
+  }
 }
 
 .tag-hint {

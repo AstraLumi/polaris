@@ -45,13 +45,13 @@ const routes = [
     path: '/characters/:id/versions/:versionId/edit',
     name: 'version-edit',
     component: () => import('./views/VersionEdit.vue'),
-    meta: { title: tr('Edit version') },
+    meta: { title: tr('Edit version'), hiddenHeading: true },
     props: true,
   },
   { path: '/assets', name: 'assets', component: () => import('./views/CharacterAssets.vue'), meta: { title: tr('Character Assets') } },
-  { path: '/map', name: 'map', component: () => import('./views/MapPage.vue'), meta: { title: tr('Map') } },
+  { path: '/map', name: 'map', component: () => import('./views/MapPage.vue'), meta: { title: tr('Map'), hiddenHeading: true } },
   // Loaded on its own, with three.js, only when opened.
-  { path: '/solar-system', name: 'solar-system', component: () => import('./views/SolarSystem.vue'), meta: { title: tr('Solar system') } },
+  { path: '/solar-system', name: 'solar-system', component: () => import('./views/SolarSystem.vue'), meta: { title: tr('Solar system'), hiddenHeading: true } },
   { path: '/settings', name: 'settings', component: () => import('./views/SettingsView.vue'), meta: { title: tr('Settings') } },
   { path: '/timeline', name: 'timeline', component: () => import('./views/TimelineView.vue'), meta: { title: tr('Timeline') } },
   { path: '/calendar', name: 'calendar', component: () => import('./views/CalendarView.vue'), meta: { title: tr('Calendar') } },
@@ -72,7 +72,7 @@ const routes = [
   // The writing editor: loaded on its own, with ProseMirror, only when opened.
   // :volume is a volume's id, or 0 for the chapters without one.
   { path: '/write', name: 'write-last', component: NotFound, beforeEnter: resumeWriting, meta: { title: tr('Write') } },
-  { path: '/write/:volume', name: 'write', component: () => import('./views/WritePage.vue'), meta: { title: tr('Write') }, props: true },
+  { path: '/write/:volume', name: 'write', component: () => import('./views/WritePage.vue'), meta: { title: tr('Write'), hiddenHeading: true }, props: true },
   { path: '/write/:volume/pages', name: 'write-pages', component: () => import('./views/BookPagesPage.vue'), meta: { title: tr('Page view') }, props: true },
   // The fonts library: one for every story (fontLibrary.js), loaded on its own.
   { path: '/fonts', name: 'fonts', component: () => import('./views/FontsLibrary.vue'), meta: { title: tr('Fonts') } },

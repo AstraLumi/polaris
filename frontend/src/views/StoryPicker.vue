@@ -1,5 +1,5 @@
 <template>
-  <div class="picker">
+  <main class="picker">
     <div class="picker-inner">
       <header class="picker-head">
         <PolarisLogo class="picker-mark" />
@@ -95,7 +95,7 @@
     />
     <StoryDeleteModal v-if="toDelete" :story="toDelete" @cancel="toDelete = null" @deleted="onDeleted" />
     <StorySnapshotsModal v-if="copiesOf" :story="copiesOf" @close="copiesOf = null" @restored="onRestored" />
-  </div>
+  </main>
 </template>
 
 <script setup>

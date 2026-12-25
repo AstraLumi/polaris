@@ -49,7 +49,7 @@
           :height="(tree.height + PAD * 2) * zoom"
           :viewBox="`${-PAD} ${-PAD} ${tree.width + PAD * 2} ${tree.height + PAD * 2}`"
           class="tree"
-          role="img"
+          role="group"
           :aria-label="$t('Family tree')"
         >
           <path v-for="(d, i) in connectors" :key="'f' + i" :d="d" class="line" />

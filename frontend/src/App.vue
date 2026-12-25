@@ -1,7 +1,7 @@
 <template>
   <router-view v-if="$route.meta.bare" />
   <div v-else class="shell" :class="{ 'nav-collapsed': folded }">
-    <aside class="rail glass-panel" :class="{ 'is-open': menuOpen, 'is-collapsed': folded }">
+    <aside class="rail glass-panel" :class="{ 'is-open': menuOpen, 'is-collapsed': folded }" :aria-label="$t('Menu')">
       <div class="rail-top">
         <router-link to="/stories" class="story-head" :title="folded ? currentStory?.name : $t('Switch story')">
           <span class="story-icon">
@@ -32,13 +32,13 @@
         <button
           type="button"
           class="search-btn"
-          :aria-label="$t('Search')"
+          :aria-label="folded ? $t('Search') : undefined"
           :title="folded ? $t('Search') + ' (' + shortcutLabel + ')' : $t('Find any character, place, event or article')"
           @click="searchOpen = true"
         >
           <NavIcon name="search" />
           <span class="search-label">{{ $t('Search') }}</span>
-          <kbd>{{ shortcutLabel }}</kbd>
+          <kbd aria-hidden="true">{{ shortcutLabel }}</kbd>
         </button>
 
         <nav ref="navEl" class="nav" :class="{ 'has-more': moreBelow }" :aria-label="$t('Pages')" @scroll.passive="lookBelow">
@@ -89,6 +89,9 @@
 
     <main class="stage">
       <OfflineBanner />
+      <!-- The map, the editor and other pages that are all drawing or form
+           have no heading to see; a screen reader still needs one. -->
+      <h1 v-if="$route.meta.hiddenHeading" class="sr-only">{{ pageTitle || $t($route.meta.title) }}</h1>
       <router-view :key="pageKey" />
     </main>
 
