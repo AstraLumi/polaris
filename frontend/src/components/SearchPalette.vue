@@ -341,4 +341,11 @@ onMounted(async () => {
   font-size: 0.7rem;
   color: var(--text-faint);
 }
+
+/* No keyboard to press them on. */
+@media (pointer: coarse) and (hover: none) {
+  .keys {
+    display: none;
+  }
+}
 </style>

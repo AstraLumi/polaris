@@ -773,6 +773,13 @@ input[type='radio'] {
   grid-column: span 2;
 }
 
+/* On a phone the grid has one column: spanning two made a second, narrow one. */
+@media (max-width: 720px) {
+  .field-grid > .span-2 {
+    grid-column: 1 / -1;
+  }
+}
+
 /* A character's status when it isn't "alive" (cards, sheet). */
 .status-badge {
   display: inline-block;
@@ -1055,6 +1062,16 @@ input[type='radio'] {
 }
 
 /* Touch screens: the small buttons grow to a size a finger can hit. */
+/* iPhones and iPads zoom the page in when a field with text under 16px is
+   tapped, and leave it zoomed. Only they know this property. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
 @media (pointer: coarse) {
   .btn.small {
     min-height: 2.5rem;

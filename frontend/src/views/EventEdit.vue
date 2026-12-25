@@ -252,6 +252,14 @@ onMounted(async () => {
   flex: 2;
 }
 
+/* On a phone each has a line of its own, or the date is cut off. */
+@media (max-width: 720px) {
+  .name-field,
+  .date-col {
+    flex: 1 1 100%;
+  }
+}
+
 .linked {
   display: flex;
   flex-direction: column;

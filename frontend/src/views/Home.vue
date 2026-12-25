@@ -328,7 +328,7 @@ onMounted(async () => {
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
   gap: 1rem;
   margin-bottom: 1.25rem;
 }

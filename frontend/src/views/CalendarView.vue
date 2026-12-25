@@ -607,8 +607,8 @@ timelineApi
   }
   .nav-group {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas: 'sp title sn' 'jp jp jn';
+    grid-template-columns: auto 1fr 1fr auto;
+    grid-template-areas: 'sp title title sn' 'jp jp jn jn';
   }
   .nav-group .step-prev {
     grid-area: sp;

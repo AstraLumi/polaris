@@ -13,6 +13,10 @@
           </span>
           <NavIcon name="switch" class="story-switch-icon" />
         </router-link>
+        <!-- Phones only: the search without opening the menu first. -->
+        <button type="button" class="menu-toggle" :aria-label="$t('Search')" @click="searchOpen = true">
+          <NavIcon name="search" />
+        </button>
         <button
           type="button"
           class="menu-toggle"
@@ -37,7 +41,7 @@
           <kbd>{{ shortcutLabel }}</kbd>
         </button>
 
-        <nav ref="navEl" class="nav" :aria-label="$t('Pages')">
+        <nav ref="navEl" class="nav" :class="{ 'has-more': moreBelow }" :aria-label="$t('Pages')" @scroll.passive="lookBelow">
           <template v-for="group in navGroups" :key="group.label || 'top'">
             <div v-if="group.label" class="nav-group" role="presentation">
               <span class="nav-group-label">{{ $t(group.label) }}</span>
@@ -219,11 +223,39 @@ const navGroups = [
 const allPaths = [...navGroups.flatMap((g) => g.items.map((i) => i.to)), '/settings']
 // When the list has to scroll, the page being shown stays in view.
 const navEl = ref(null)
-watch(
-  () => route.path,
-  () => nextTick(() => navEl.value?.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' })),
-  { immediate: true },
-)
+function showActive() {
+  const nav = navEl.value
+  const item = nav?.querySelector('.is-active')
+  if (!item) return
+  const a = item.getBoundingClientRect()
+  const n = nav.getBoundingClientRect()
+  // A row to spare, clear of the fade at the foot of the list.
+  if (a.bottom + a.height > n.bottom) nav.scrollTop += a.bottom + a.height - n.bottom
+  else if (a.top - a.height < n.top) nav.scrollTop += a.top - a.height - n.top
+}
+watch(() => route.path, () => nextTick(showActive), { immediate: true })
+
+// Pages below the end of the list: its foot fades, so it shows there are
+// more. The list changes height with the window and once the fonts are in.
+const moreBelow = ref(false)
+function lookBelow() {
+  const nav = navEl.value
+  moreBelow.value = !!nav && nav.scrollHeight - nav.clientHeight - nav.scrollTop > 4
+}
+const navSize = new ResizeObserver(() => {
+  showActive()
+  lookBelow()
+})
+watch(navEl, (el) => {
+  navSize.disconnect()
+  if (!el) return
+  navSize.observe(el)
+  document.fonts?.ready.then(() => {
+    showActive()
+    lookBelow()
+  })
+}, { flush: 'post' })
+onBeforeUnmount(() => navSize.disconnect())
 
 const activeTo = computed(() => {
   const p = route.path
@@ -454,6 +486,11 @@ function toggleCollapsed() {
   scrollbar-color: var(--glass-border) transparent;
 }
 
+.nav.has-more {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2rem), transparent);
+}
+
 .nav-group {
   padding: 0.55rem 0.65rem 0.2rem;
 }
@@ -517,6 +554,20 @@ function toggleCollapsed() {
   gap: 2px;
   padding-top: 0.6rem;
   border-top: 1px solid var(--glass-border);
+}
+
+/* On a laptop's screen the rows sit closer, so every page is in sight. */
+@media (min-width: 721px) and (max-height: 960px) {
+  .nav {
+    gap: 0;
+  }
+  .nav-item {
+    padding-block: 0.28rem;
+  }
+  .nav-group {
+    padding-top: 0.4rem;
+    padding-bottom: 0.1rem;
+  }
 }
 
 /* ---- collapsed: icons only ---- */
